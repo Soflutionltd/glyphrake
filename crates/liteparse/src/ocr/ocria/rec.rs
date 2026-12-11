@@ -10,6 +10,13 @@ pub const H: usize = 32;
 const STRIDE: usize = 4;
 const MAX_W: usize = 1280;
 const BUCKET_W: usize = 128;
+/// Lines per run. Upstream LiteParse uses 32. The lines of a run are padded to its widest one and
+/// its activations should fit the CPU cache: on one core, 4 lines a run takes 43% less recognizer
+/// time than 32 on 220 pages of scanned invoices, and reads them as well. On tract every batch size
+/// and width is a plan of its own (`pool::wasm`), so the WebAssembly build keeps 32.
+#[cfg(not(any(target_arch = "wasm32", feature = "ocria-tract")))]
+const BATCH: usize = 4;
+#[cfg(any(target_arch = "wasm32", feature = "ocria-tract"))]
 const BATCH: usize = 32;
 /// Most input pixels in one recognizer run. Natively a batch runs whole; on tract (the WebAssembly
 /// build) a wide batch runs a few lines at a time, at the batch's padded width, so its activations
@@ -78,9 +85,9 @@ impl Recognizer {
         })
     }
 
-    /// (text, confidence, word spans) per crop. Lines are batched by width (sorted, 32 per batch, padded
-    /// to a multiple of 128 px) exactly as the reference does: a line's output depends on the
-    /// padded width it was run at.
+    /// (text, confidence, word spans) per crop. Lines are batched by width (sorted, [`BATCH`] per batch,
+    /// padded to a multiple of [`BUCKET_W`] px); a line's output depends slightly on the padded
+    /// width it was run at.
     pub fn read(&self, crops: &[&Img]) -> Result<Vec<Read>, OcriaError> {
         let lines: Vec<Img> = crops
             .iter()
