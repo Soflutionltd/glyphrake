@@ -39,7 +39,7 @@ lit parse document.pdf --format markdown
 
 ## Changes from LiteParse
 
-- Text lines are read 4 at a time instead of 32: about 30% less CPU time per scanned page on one core, same accuracy (`crates/liteparse/src/ocr/ocria/rec.rs`).
-- `scripts/quantize-detector.py` makes an int8 copy of the line detector, used when `det.int8.onnx` is in the model directory. It is faster again but misreads slightly more long references, so it is off by default.
+- Text lines are read 4 at a time instead of 32: on one core, about 30% less CPU time per dense scanned page on Apple silicon and about 10% on an AMD EPYC server, same accuracy (`crates/liteparse/src/ocr/ocria/rec.rs`).
+- `scripts/quantize-detector.py` makes an int8 copy of the line detector, used when `det.int8.onnx` is in the model directory. It is faster again on Apple silicon, makes no clear difference on x86 servers, and misreads slightly more long references, so it is off by default.
 
 The original LiteParse documentation is in [README.liteparse.md](README.liteparse.md).

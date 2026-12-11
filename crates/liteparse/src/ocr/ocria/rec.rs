@@ -11,8 +11,9 @@ const STRIDE: usize = 4;
 const MAX_W: usize = 1280;
 const BUCKET_W: usize = 128;
 /// Lines per run. Upstream LiteParse uses 32. The lines of a run are padded to its widest one and
-/// its activations should fit the CPU cache: on one core, 4 lines a run takes 43% less recognizer
-/// time than 32 on 220 pages of scanned invoices, and reads them as well. On tract every batch size
+/// its activations should fit the CPU cache: on one Apple M2 core, 4 lines a run takes about
+/// 30% less CPU time per page than 32 on 220 scanned invoice pages, and reads them as well; on one
+/// AMD EPYC core, about 10% less (`scripts/ocr-speed`). On tract every batch size
 /// and width is a plan of its own (`pool::wasm`), so the WebAssembly build keeps 32.
 #[cfg(not(any(target_arch = "wasm32", feature = "ocria-tract")))]
 const BATCH: usize = 4;
