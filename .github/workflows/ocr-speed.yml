@@ -1,7 +1,7 @@
 name: OCR speed (Linux x64)
 
 # Builds the Node package for Linux x64 and times it on one CPU against the published releases, on
-# the public test documents. The package is the run's artifact; nothing is published.
+# the public test documents and on fictional invoices. The package is the run's artifact; nothing is published.
 on:
   push:
     branches: ["wip/**"]
