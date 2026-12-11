@@ -43,7 +43,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libtesseract-dev libleptonica-dev poppler-utils
+          sudo apt-get install -y libtesseract-dev libleptonica-dev poppler-utils fonts-dejavu-core
       - name: Build the package
         working-directory: packages/node
         run: |
@@ -75,15 +75,18 @@ jobs:
           # the int8 detector is made here: the repository only ships the original weights
           python3 -m venv $bench/venv
           $bench/venv/bin/pip install --quiet onnxruntime onnx pillow numpy sympy
+          $bench/venv/bin/python scripts/ocr-speed/make-invoices.py $bench/invoices /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
           $bench/venv/bin/python scripts/quantize-detector.py models/ocria-nano/det.onnx $bench/int8/ocria-nano/det.int8.onnx $bench/pages/*
           {
-            echo "CPU: $(lscpu | sed -n 's/^Model name: *//p'), VNNI: $(grep -qE 'avx512_vnni|avx_vnni' /proc/cpuinfo && echo yes || echo no), $(ls $bench/pages | wc -l) pages"
-            echo
-            echo "| Engine | Time per page | Words read | Memory |"
-            echo "| --- | --- | --- | --- |"
-            run() { taskset -c 1 node scripts/ocr-speed/bench.mjs "$1" "$2/node_modules/@llamaindex/liteparse" "$3" "$bench/out-$4" $bench/pages/*; }
-            run "LiteParse 2.21.2, OCRia-nano 1.0" $bench/2.21.2 $bench/2.21.2/models v10
-            run "LiteParse 2.23.3, OCRia-nano 1.5" $bench/2.23.3 $bench/2.23.3/models v15
-            run "Glyphrake, original detector" $bench/ours $bench/float float
-            run "Glyphrake, int8 detector" $bench/ours $bench/int8 int8
+            echo "CPU: $(lscpu | sed -n 's/^Model name: *//p'), VNNI: $(grep -qE 'avx512_vnni|avx_vnni' /proc/cpuinfo && echo yes || echo no)"
+            run() { taskset -c 1 node scripts/ocr-speed/bench.mjs "$1" "$2/node_modules/@llamaindex/liteparse" "$3" "$bench/out-$set-$4" $bench/$set/*; }
+            for set in pages invoices; do
+              echo
+              echo "| Engine ($set, $(ls $bench/$set | wc -l) images) | Time per page | Words read | Memory |"
+              echo "| --- | --- | --- | --- |"
+              run "LiteParse 2.21.2, OCRia-nano 1.0" $bench/2.21.2 $bench/2.21.2/models v10
+              run "LiteParse 2.23.3, OCRia-nano 1.5" $bench/2.23.3 $bench/2.23.3/models v15
+              run "Glyphrake, original detector" $bench/ours $bench/float float
+              run "Glyphrake, int8 detector" $bench/ours $bench/int8 int8
+            done
           } | tee -a $GITHUB_STEP_SUMMARY
