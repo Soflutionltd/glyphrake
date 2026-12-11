@@ -37,4 +37,9 @@ Then parse a document:
 lit parse document.pdf --format markdown
 ```
 
+## Changes from LiteParse
+
+- Text lines are read 4 at a time instead of 32: about 30% less CPU time per scanned page on one core, same accuracy (`crates/liteparse/src/ocr/ocria/rec.rs`).
+- `scripts/quantize-detector.py` makes an int8 copy of the line detector, used when `det.int8.onnx` is in the model directory. It is faster again but misreads slightly more long references, so it is off by default.
+
 The original LiteParse documentation is in [README.liteparse.md](README.liteparse.md).

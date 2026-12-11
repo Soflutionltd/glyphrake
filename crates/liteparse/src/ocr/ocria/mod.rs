@@ -55,6 +55,10 @@ impl From<OcriaError> for LiteParseError {
 
 /// File names inside an ocria-nano model directory.
 pub const DETECTOR_FILE: &str = "det.onnx";
+/// The detector with 7-bit weights and uint8 activations (`scripts/quantize-detector.py`), not part
+/// of the published package: used instead of [`DETECTOR_FILE`] when it is in the model directory.
+#[cfg(not(target_arch = "wasm32"))]
+pub const DETECTOR_INT8_FILE: &str = "det.int8.onnx";
 pub const ROUTER_FILE: &str = "router.onnx";
 /// The detector's recommended thresholds, `{"thresh": .., "merge": ..}` (optional).
 pub const DETECTOR_META_FILE: &str = "det.meta.json";
@@ -338,8 +342,14 @@ impl OcriaEngine {
             Arc::new(recognizer(dir, GROUPS[2])?),
             Arc::new(recognizer(dir, GROUPS[3])?),
         ];
+        let int8 = dir.join(DETECTOR_INT8_FILE);
+        let detector = if int8.exists() {
+            int8
+        } else {
+            dir.join(DETECTOR_FILE)
+        };
         Ok(Self::assemble(
-            pool(dir.join(DETECTOR_FILE))?,
+            pool(detector)?,
             meta.as_deref(),
             pool(dir.join(ROUTER_FILE))?,
             recs,
